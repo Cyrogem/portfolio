@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unity C# Editor</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0d0f17;
+  --surface: #13162080;
+  --surface-solid: #131620;
+  --border: #252a3d;
+  --border-light: #1e2235;
+  --accent: #4fc3f7;
+  --accent-dim: rgba(79,195,247,0.12);
+  --accent2: #ffa726;
+  --text: #cdd3e0;
+  --text-muted: #6b7590;
+  --text-bright: #eef1f6;
+  --success: #66bb6a;
+  --success-dim: rgba(102,187,106,0.12);
+  --mono: 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+  --ui: -apple-system, 'Segoe UI', system-ui, sans-serif;
+}
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--ui);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- TOOLBAR ---- */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  background: var(--surface-solid);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.brand-icon {
+  width: 26px;
+  height: 26px;
+  background: var(--accent2);
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: #0d0f17;
+  letter-spacing: -0.05em;
+  flex-shrink: 0;
+}
+
+.brand-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sep {
+  width: 1px;
+  height: 22px;
+  background: var(--border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+input[type=text], input[type=email] {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text-bright);
+  padding: 5px 10px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+input[type=text]:focus, input[type=email]:focus { border-color: var(--accent); }
+input[type=text]::placeholder, input[type=email]::placeholder { color: var(--text-muted); }
+
+#filename { font-family: var(--mono); width: 170px; }
+#email-input { width: 200px; }
+
+.spacer { flex: 1; min-width: 4px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: var(--ui);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  transition: all 0.14s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.btn:hover { background: rgba(255,255,255,0.05); color: var(--text); border-color: #363d56; }
+.btn:active { transform: scale(0.96); }
+.btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+.btn-accent {
+  background: var(--accent);
+  color: #0d0f17;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.btn-accent:hover { background: #81d4fa; border-color: #81d4fa; color: #0d0f17; }
+
+.btn-ghost {
+  background: var(--accent-dim);
+  border-color: rgba(79,195,247,0.25);
+  color: var(--accent);
+}
+.btn-ghost:hover { background: rgba(79,195,247,0.2); }
+
+/* ---- EDITOR ---- */
+#editor-wrap {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+#editor { width: 100%; height: 100%; }
+
+.loading-msg {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: var(--bg);
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+.loading-msg.hidden { opacity: 0; }
+.spinner {
+  width: 28px; height: 28px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-msg p { font-size: 13px; color: var(--text-muted); }
+
+/* ---- STATUSBAR ---- */
+.statusbar {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  background: #1565c0;
+  flex-shrink: 0;
+  font-size: 11.5px;
+  color: rgba(255,255,255,0.8);
+  height: 24px;
+}
+.sb-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  height: 100%;
+  border-right: 1px solid rgba(255,255,255,0.12);
+  white-space: nowrap;
+}
+.sb-item svg { width: 12px; height: 12px; opacity: 0.7; }
+.sb-right { margin-left: auto; border-right: none; border-left: 1px solid rgba(255,255,255,0.12); }
+
+/* ---- TOAST ---- */
+.toast {
+  position: fixed;
+  bottom: 36px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: #1e2235;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--success);
+  color: var(--text-bright);
+  padding: 9px 18px;
+  border-radius: 7px;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s, transform 0.18s;
+  z-index: 9999;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ---- WARN TOAST ---- */
+.toast-warn { border-left-color: var(--accent2); }
+
+/* ---- EMAIL MODAL ---- */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+.modal-bg.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: #1a1e2e;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px 32px;
+  max-width: 480px;
+  width: 90%;
+  transform: translateY(12px);
+  transition: transform 0.2s;
+}
+.modal-bg.open .modal { transform: translateY(0); }
+.modal h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-bright);
+  margin-bottom: 8px;
+}
+.modal p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; line-height: 1.6; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.modal label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 5px; }
+.modal input { width: 100%; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <div class="brand">
+    <div class="brand-icon">U#</div>
+    <span class="brand-label">Unity C# Editor</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <input type="text" id="filename" value="NewScript.cs" placeholder="Script.cs" spellcheck="false" title="File name" />
+
+  <button class="btn" id="btn-theme" title="Cycle editor theme">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="12" cy="12" r="5"/>
+      <line x1="12" y1="1" x2="12" y2="3"/>
+      <line x1="12" y1="21" x2="12" y2="23"/>
+      <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+      <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+      <line x1="1" y1="12" x2="3" y2="12"/>
+      <line x1="21" y1="12" x2="23" y2="12"/>
+    </svg>
+    Theme
+  </button>
+
+  <button class="btn" id="btn-wrap" title="Toggle word wrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="17 1 21 5 17 9"/>
+      <path d="M3 11V9a4 4 0 014-4h14"/>
+      <polyline points="7 23 3 19 7 15"/>
+      <path d="M21 13v2a4 4 0 01-4 4H3"/>
+    </svg>
+    Wrap
+  </button>
+
+  <div class="spacer"></div>
+
+  <button class="btn btn-ghost" id="btn-copy" title="Copy all code to clipboard">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="9" y="9" width="13" height="13" rx="2"/>
+      <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/>
+    </svg>
+    Copy
+  </button>
+
+  <button class="btn" id="btn-download" title="Download as .cs file">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+      <polyline points="7 10 12 15 17 10"/>
+      <line x1="12" y1="15" x2="12" y2="3"/>
+    </svg>
+    Download .cs
+  </button>
+
+  <div class="sep"></div>
+
+  <button class="btn btn-accent" id="btn-submit" title="Submit script to Google Form">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <line x1="22" y1="2" x2="11" y2="13"/>
+      <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+    </svg>
+    Submit
+  </button>
+</div>
+
+<div id="editor-wrap">
+  <div class="loading-msg" id="loading">
+    <div class="spinner"></div>
+    <p>Loading Monaco Editor...</p>
+  </div>
+  <div id="editor"></div>
+</div>
+
+<div class="statusbar">
+  <div class="sb-item">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+      <polyline points="14 2 14 8 20 8"/>
+    </svg>
+    C#
+  </div>
+  <div class="sb-item">Unity 2022.3 LTS</div>
+  <div class="sb-item" id="sb-pos">Ln 1, Col 1</div>
+  <div class="sb-item" id="sb-lines">-- lines</div>
+  <div class="sb-item sb-right" id="sb-theme">Dark</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Not-configured modal -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h2>Google Form not configured</h2>
+    <p>
+      Open the HTML file in a text editor and fill in the three values at the top
+      of the <code>&lt;script&gt;</code> block:
+    </p>
+    <p style="font-family:monospace; font-size:12px; background:#0d0f17; padding:12px; border-radius:6px; line-height:1.9; color:#cdd3e0;">
+      var FORM_ID    = '<span style="color:#ffa726;">1FAIpQLSe...</span>';<br>
+      var ENTRY_FILE = '<span style="color:#4fc3f7;">entry.123456789</span>';<br>
+      var ENTRY_CODE = '<span style="color:#4fc3f7;">entry.987654321</span>';
+    </p>
+    <p>
+      See the setup instructions in the comments directly above those lines for exactly
+      where to find each value in Google Forms.
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-accent" id="modal-close">Got it</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.js"></script>
+<script>
+// ---- Default starter script ----
+const STARTER = [
+  'using System.Collections;',
+  'using System.Collections.Generic;',
+  'using UnityEngine;',
+  'using UnityEngine.UI;',
+  'using UnityEngine.EventSystems;',
+  'using TMPro;',
+  '',
+  'public class NewScript : MonoBehaviour',
+  '{',
+  '    void Start()',
+  '    {',
+  '        // Called once before the first frame update',
+  '    }',
+  '',
+  '    void Update()',
+  '    {',
+  '        // Called once per frame',
+  '    }',
+  '}'
+].join('\n');
+
+// ---- Unity completion items ----
+const UNITY_ITEMS = [
+  // Lifecycle methods
+  { l: 'Awake',             d: 'void Awake()',                                   doc: 'Called when the script instance is loaded, before Start.' },
+  { l: 'Start',             d: 'void Start()',                                   doc: 'Called before the first frame update.' },
+  { l: 'Update',            d: 'void Update()',                                  doc: 'Called once per frame.' },
+  { l: 'FixedUpdate',       d: 'void FixedUpdate()',                             doc: 'Called at fixed physics intervals. Use for Rigidbody movement.' },
+  { l: 'LateUpdate',        d: 'void LateUpdate()',                              doc: 'Called after all Update calls each frame.' },
+  { l: 'OnEnable',          d: 'void OnEnable()',                                doc: 'Called when the object becomes active and enabled.' },
+  { l: 'OnDisable',         d: 'void OnDisable()',                               doc: 'Called when the object becomes inactive.' },
+  { l: 'OnDestroy',         d: 'void OnDestroy()',                               doc: 'Called when the MonoBehaviour will be destroyed.' },
+  { l: 'OnApplicationQuit', d: 'void OnApplicationQuit()',                       doc: 'Called before the application quits.' },
+  // Collision / Trigger
+  { l: 'OnTriggerEnter',    d: 'void OnTriggerEnter(Collider other)',            doc: 'Called when another Collider enters the trigger.' },
+  { l: 'OnTriggerStay',     d: 'void OnTriggerStay(Collider other)',             doc: 'Called once per frame while another Collider is in the trigger.' },
+  { l: 'OnTriggerExit',     d: 'void OnTriggerExit(Collider other)',             doc: 'Called when another Collider exits the trigger.' },
+  { l: 'OnCollisionEnter',  d: 'void OnCollisionEnter(Collision collision)',     doc: 'Called when this Collider begins touching another.' },
+  { l: 'OnCollisionStay',   d: 'void OnCollisionStay(Collision collision)',      doc: 'Called once per frame while this Collider touches another.' },
+  { l: 'OnCollisionExit',   d: 'void OnCollisionExit(Collision collision)',      doc: 'Called when this Collider stops touching another.' },
+  // Core types
+  { l: 'MonoBehaviour',     d: 'class MonoBehaviour',                           doc: 'Base class all Unity scripts must derive from.' },
+  { l: 'GameObject',        d: 'class GameObject',                              doc: 'Base class for all entities in Unity scenes.' },
+  { l: 'Transform',         d: 'class Transform',                               doc: 'Position, rotation, and scale of a GameObject.' },
+  { l: 'Vector2',           d: 'struct Vector2',                                doc: '2D vector (x, y).' },
+  { l: 'Vector3',           d: 'struct Vector3',                                doc: '3D vector (x, y, z).' },
+  { l: 'Quaternion',        d: 'struct Quaternion',                             doc: 'Quaternion used for rotations.' },
+  { l: 'Color',             d: 'struct Color',                                  doc: 'RGBA color representation.' },
+  { l: 'Rigidbody',         d: 'class Rigidbody',                               doc: 'Component for physics simulation.' },
+  { l: 'Rigidbody2D',       d: 'class Rigidbody2D',                             doc: '2D physics Rigidbody component.' },
+  { l: 'Collider',          d: 'class Collider',                                doc: 'Base class for collider components.' },
+  { l: 'Collider2D',        d: 'class Collider2D',                              doc: 'Base class for 2D collider components.' },
+  { l: 'Renderer',          d: 'class Renderer',                                doc: 'General functionality for all renderers.' },
+  { l: 'Camera',            d: 'class Camera',                                  doc: 'A camera component.' },
+  { l: 'Animator',          d: 'class Animator',                                doc: 'Mecanim animation system interface.' },
+  { l: 'AudioSource',       d: 'class AudioSource',                             doc: 'Audio playback component.' },
+  { l: 'AudioClip',         d: 'class AudioClip',                               doc: 'A stored audio file.' },
+  { l: 'SpriteRenderer',    d: 'class SpriteRenderer',                          doc: 'Renders a Sprite in 2D projects.' },
+  { l: 'Canvas',            d: 'class Canvas',                                  doc: 'The root element for UI rendering.' },
+  { l: 'ScriptableObject',  d: 'class ScriptableObject',                        doc: 'Base class for data containers.' },
+  // Static API
+  { l: 'Time.deltaTime',          d: 'float',   doc: 'Time in seconds since last frame.' },
+  { l: 'Time.time',               d: 'float',   doc: 'Time since the game started.' },
+  { l: 'Time.fixedDeltaTime',     d: 'float',   doc: 'Fixed timestep interval.' },
+  { l: 'Time.timeScale',          d: 'float',   doc: 'Scale at which time passes. 0 = paused.' },
+  { l: 'Input.GetAxis',           d: 'float Input.GetAxis(string axisName)',            doc: 'Returns the value of a virtual axis [-1..1].' },
+  { l: 'Input.GetKey',            d: 'bool Input.GetKey(KeyCode key)',                  doc: 'Returns true while the key is held down.' },
+  { l: 'Input.GetKeyDown',        d: 'bool Input.GetKeyDown(KeyCode key)',              doc: 'Returns true on the frame the key is pressed.' },
+  { l: 'Input.GetKeyUp',          d: 'bool Input.GetKeyUp(KeyCode key)',                doc: 'Returns true on the frame the key is released.' },
+  { l: 'Input.GetMouseButton',    d: 'bool Input.GetMouseButton(int button)',           doc: 'Returns true while mouse button is held (0=left,1=right,2=mid).' },
+  { l: 'Input.GetMouseButtonDown',d: 'bool Input.GetMouseButtonDown(int button)',       doc: 'Returns true on the frame a mouse button is pressed.' },
+  { l: 'Input.mousePosition',     d: 'Vector3',   doc: 'Current mouse position in pixel coordinates.' },
+  { l: 'Debug.Log',          d: 'void Debug.Log(object message)',           doc: 'Logs a message to the Unity Console.' },
+  { l: 'Debug.LogWarning',   d: 'void Debug.LogWarning(object message)',    doc: 'Logs a warning to the Unity Console.' },
+  { l: 'Debug.LogError',     d: 'void Debug.LogError(object message)',      doc: 'Logs an error to the Unity Console.' },
+  { l: 'Debug.DrawLine',     d: 'void Debug.DrawLine(Vector3 start, Vector3 end, Color color)', doc: 'Draws a line between two points in the Scene view.' },
+  { l: 'Mathf.Lerp',         d: 'float Mathf.Lerp(float a, float b, float t)',         doc: 'Linearly interpolates between a and b by t [0..1].' },
+  { l: 'Mathf.Clamp',        d: 'float Mathf.Clamp(float value, float min, float max)',doc: 'Clamps value between min and max.' },
+  { l: 'Mathf.Abs',          d: 'float Mathf.Abs(float f)',                            doc: 'Returns the absolute value of f.' },
+  { l: 'Mathf.Sqrt',         d: 'float Mathf.Sqrt(float f)',                           doc: 'Returns the square root of f.' },
+  { l: 'Mathf.Sin',          d: 'float Mathf.Sin(float f)',                            doc: 'Returns the sine of angle f (radians).' },
+  { l: 'Mathf.Cos',          d: 'float Mathf.Cos(float f)',                            doc: 'Returns the cosine of angle f (radians).' },
+  { l: 'Mathf.PI',           d: 'const float',    doc: '3.14159265...' },
+  { l: 'Mathf.Infinity',     d: 'const float',    doc: 'Positive infinity.' },
+  { l: 'Physics.Raycast',    d: 'bool Physics.Raycast(Vector3 origin, Vector3 direction, out RaycastHit hit, float maxDistance)', doc: 'Casts a ray against all colliders.' },
+  { l: 'Physics2D.Raycast',  d: 'RaycastHit2D Physics2D.Raycast(Vector2 origin, Vector2 direction)', doc: 'Casts a ray in 2D.' },
+  { l: 'SceneManager.LoadScene',  d: 'void SceneManager.LoadScene(string sceneName)',  doc: 'Loads the scene by name. Requires using UnityEngine.SceneManagement;' },
+  // Instance methods
+  { l: 'GetComponent',       d: 'T GetComponent<T>()',                               doc: 'Returns the component of Type T attached to this GameObject.' },
+  { l: 'TryGetComponent',    d: 'bool TryGetComponent<T>(out T component)',          doc: 'Gets the component if it exists, avoids null-check allocations.' },
+  { l: 'AddComponent',       d: 'T AddComponent<T>()',                               doc: 'Adds a component of Type T to this GameObject.' },
+  { l: 'GetComponentInChildren', d: 'T GetComponentInChildren<T>()',                 doc: 'Returns the component in a child at any depth.' },
+  { l: 'GetComponentInParent',   d: 'T GetComponentInParent<T>()',                   doc: 'Returns the component in a parent.' },
+  { l: 'Instantiate',        d: 'Object Instantiate(Object original)',               doc: 'Creates a copy of the object.' },
+  { l: 'Destroy',            d: 'void Destroy(Object obj, float t = 0)',             doc: 'Removes a GameObject, component, or asset.' },
+  { l: 'DontDestroyOnLoad',  d: 'void DontDestroyOnLoad(Object target)',             doc: 'Makes the target persist across scene loads.' },
+  { l: 'FindObjectOfType',   d: 'T FindObjectOfType<T>()',                           doc: 'Returns the first active loaded object of Type T.' },
+  { l: 'FindObjectsOfType',  d: 'T[] FindObjectsOfType<T>()',                        doc: 'Returns all active loaded objects of Type T.' },
+  { l: 'StartCoroutine',     d: 'Coroutine StartCoroutine(IEnumerator routine)',     doc: 'Starts a coroutine.' },
+  { l: 'StopCoroutine',      d: 'void StopCoroutine(Coroutine routine)',             doc: 'Stops a running coroutine.' },
+  { l: 'StopAllCoroutines',  d: 'void StopAllCoroutines()',                          doc: 'Stops all coroutines on this MonoBehaviour.' },
+  { l: 'Invoke',             d: 'void Invoke(string methodName, float time)',        doc: 'Invokes the named method after a delay.' },
+  { l: 'InvokeRepeating',    d: 'void InvokeRepeating(string methodName, float time, float repeatRate)', doc: 'Invokes the named method repeatedly.' },
+  // UnityEngine.UI - core widgets
+  { l: 'Button',              d: 'class Button',              doc: 'A standard button UI element. Add onClick listeners via button.onClick.AddListener(...).' },
+  { l: 'Text',                d: 'class Text',                doc: 'Legacy UI text component. Prefer TextMeshProUGUI for new projects.' },
+  { l: 'Image',               d: 'class Image',               doc: 'Displays a Sprite inside a UI element.' },
+  { l: 'RawImage',            d: 'class RawImage',            doc: 'Displays a Texture (not a Sprite) on a UI element.' },
+  { l: 'Toggle',              d: 'class Toggle',              doc: 'A checkbox UI element with an isOn bool and onValueChanged event.' },
+  { l: 'Slider',              d: 'class Slider',              doc: 'A draggable slider UI element. value, minValue, maxValue, onValueChanged.' },
+  { l: 'Scrollbar',           d: 'class Scrollbar',           doc: 'A scrollbar UI element.' },
+  { l: 'ScrollRect',          d: 'class ScrollRect',          doc: 'A scroll view component that contains scrollable content.' },
+  { l: 'InputField',          d: 'class InputField',          doc: 'Legacy single-line or multi-line text input. text, onEndEdit, onValueChanged.' },
+  { l: 'TMP_InputField',      d: 'class TMP_InputField',      doc: 'TextMeshPro text input field. Requires using TMPro;' },
+  { l: 'Dropdown',            d: 'class Dropdown',            doc: 'Legacy dropdown selection UI element. value, options, onValueChanged.' },
+  { l: 'TMP_Dropdown',        d: 'class TMP_Dropdown',        doc: 'TextMeshPro dropdown. Requires using TMPro;' },
+  // UnityEngine.UI - layout
+  { l: 'CanvasGroup',         d: 'class CanvasGroup',         doc: 'Controls alpha, interactable, and blocksRaycasts for a whole UI subtree.' },
+  { l: 'RectTransform',       d: 'class RectTransform',       doc: 'Transform variant for UI elements. Exposes anchoredPosition, sizeDelta, pivot, rect.' },
+  { l: 'LayoutElement',       d: 'class LayoutElement',       doc: 'Overrides layout system sizing for a UI element (minWidth, preferredWidth, flexibleWidth).' },
+  { l: 'ContentSizeFitter',   d: 'class ContentSizeFitter',   doc: 'Resizes a RectTransform to fit its content. horizontalFit, verticalFit.' },
+  { l: 'HorizontalLayoutGroup', d: 'class HorizontalLayoutGroup', doc: 'Arranges child UI elements horizontally. spacing, childAlignment, padding.' },
+  { l: 'VerticalLayoutGroup', d: 'class VerticalLayoutGroup', doc: 'Arranges child UI elements vertically. spacing, childAlignment, padding.' },
+  { l: 'GridLayoutGroup',     d: 'class GridLayoutGroup',     doc: 'Arranges child UI elements in a grid. cellSize, spacing, startCorner, constraint.' },
+  { l: 'HorizontalOrVerticalLayoutGroup', d: 'class HorizontalOrVerticalLayoutGroup', doc: 'Base class for HorizontalLayoutGroup and VerticalLayoutGroup.' },
+  // UnityEngine.UI - graphics / masking
+  { l: 'Graphic',             d: 'class Graphic',             doc: 'Base class for all visual UI components (Image, Text, etc.). color, raycastTarget.' },
+  { l: 'MaskableGraphic',     d: 'class MaskableGraphic',     doc: 'Graphic that can be masked. Base of Image, Text, etc.' },
+  { l: 'Mask',                d: 'class Mask',                doc: 'Masks child graphics using this element\'s shape.' },
+  { l: 'RectMask2D',          d: 'class RectMask2D',          doc: 'Efficient rectangular mask for UI. No stencil buffer, clipping only.' },
+  { l: 'Outline',             d: 'class Outline',             doc: 'Adds an outline effect to a Graphic.' },
+  { l: 'Shadow',              d: 'class Shadow',              doc: 'Adds a drop shadow effect to a Graphic.' },
+  // UnityEngine.UI - interaction
+  { l: 'Selectable',          d: 'class Selectable',          doc: 'Base class for all interactive UI controls (Button, Toggle, Slider, etc.).' },
+  { l: 'Button.ButtonClickedEvent', d: 'class Button.ButtonClickedEvent', doc: 'UnityEvent fired when a Button is clicked. Use button.onClick.AddListener(...).' },
+  // UnityEngine.EventSystems
+  { l: 'EventSystem',         d: 'class EventSystem',         doc: 'Manages the input and event dispatch for the UI. EventSystem.current.' },
+  { l: 'PointerEventData',    d: 'class PointerEventData',    doc: 'Data payload for pointer (mouse/touch) events. position, delta, pointerDrag, etc.' },
+  { l: 'IPointerClickHandler',    d: 'interface IPointerClickHandler',    doc: 'Implement OnPointerClick(PointerEventData) to receive click events.' },
+  { l: 'IPointerEnterHandler',    d: 'interface IPointerEnterHandler',    doc: 'Implement OnPointerEnter(PointerEventData) for hover-enter events.' },
+  { l: 'IPointerExitHandler',     d: 'interface IPointerExitHandler',     doc: 'Implement OnPointerExit(PointerEventData) for hover-exit events.' },
+  { l: 'IPointerDownHandler',     d: 'interface IPointerDownHandler',     doc: 'Implement OnPointerDown(PointerEventData) for press events.' },
+  { l: 'IPointerUpHandler',       d: 'interface IPointerUpHandler',       doc: 'Implement OnPointerUp(PointerEventData) for release events.' },
+  { l: 'IDragHandler',            d: 'interface IDragHandler',            doc: 'Implement OnDrag(PointerEventData) to handle drag events.' },
+  { l: 'IBeginDragHandler',       d: 'interface IBeginDragHandler',       doc: 'Implement OnBeginDrag(PointerEventData) when dragging starts.' },
+  { l: 'IEndDragHandler',         d: 'interface IEndDragHandler',         doc: 'Implement OnEndDrag(PointerEventData) when dragging ends.' },
+  { l: 'IScrollHandler',          d: 'interface IScrollHandler',          doc: 'Implement OnScroll(PointerEventData) for scroll wheel events.' },
+  { l: 'OnPointerClick',          d: 'void OnPointerClick(PointerEventData eventData)',   doc: 'Called when the pointer clicks this element (IPointerClickHandler).' },
+  { l: 'OnPointerEnter',          d: 'void OnPointerEnter(PointerEventData eventData)',   doc: 'Called when the pointer enters this element (IPointerEnterHandler).' },
+  { l: 'OnPointerExit',           d: 'void OnPointerExit(PointerEventData eventData)',    doc: 'Called when the pointer exits this element (IPointerExitHandler).' },
+  { l: 'OnPointerDown',           d: 'void OnPointerDown(PointerEventData eventData)',    doc: 'Called when the pointer is pressed on this element (IPointerDownHandler).' },
+  { l: 'OnPointerUp',             d: 'void OnPointerUp(PointerEventData eventData)',      doc: 'Called when the pointer is released (IPointerUpHandler).' },
+  { l: 'OnDrag',                  d: 'void OnDrag(PointerEventData eventData)',           doc: 'Called each frame while dragging (IDragHandler).' },
+  { l: 'OnBeginDrag',             d: 'void OnBeginDrag(PointerEventData eventData)',      doc: 'Called when a drag begins (IBeginDragHandler).' },
+  { l: 'OnEndDrag',               d: 'void OnEndDrag(PointerEventData eventData)',        doc: 'Called when a drag ends (IEndDragHandler).' },
+  // TextMeshPro
+  { l: 'TextMeshProUGUI',     d: 'class TextMeshProUGUI',     doc: 'TextMeshPro component for UI Canvas. Requires using TMPro;' },
+  { l: 'TextMeshPro',         d: 'class TextMeshPro',         doc: 'TextMeshPro component for world-space 3D text. Requires using TMPro;' },
+  { l: 'TMP_Text',            d: 'class TMP_Text',            doc: 'Base class for TextMeshProUGUI and TextMeshPro. text, fontSize, color, fontStyle.' },
+  { l: 'TMP_FontAsset',       d: 'class TMP_FontAsset',       doc: 'A TextMeshPro font asset.' },
+  { l: 'FontStyles',          d: 'enum FontStyles',           doc: 'FontStyles flags: Normal, Bold, Italic, Underline, Strikethrough, etc.' },
+  // using directives
+  { l: 'using UnityEngine;',                      d: 'namespace', doc: 'Core Unity namespace. Required for most Unity types.' },
+  { l: 'using UnityEngine.UI;',                   d: 'namespace', doc: 'Unity UI namespace (Button, Image, Toggle, Slider, etc.).' },
+  { l: 'using UnityEngine.EventSystems;',         d: 'namespace', doc: 'Event system types (EventSystem, PointerEventData, IPointerClickHandler, etc.).' },
+  { l: 'using UnityEngine.SceneManagement;',      d: 'namespace', doc: 'Scene loading and management.' },
+  { l: 'using TMPro;',                            d: 'namespace', doc: 'TextMeshPro types (TextMeshProUGUI, TMP_InputField, TMP_Dropdown, etc.).' },
+  { l: 'using System.Collections;',               d: 'namespace', doc: 'Needed for IEnumerator / coroutines.' },
+  { l: 'using System.Collections.Generic;',       d: 'namespace', doc: 'Needed for List<T>, Dictionary<TKey,TValue>, etc.' },
+  // Attributes
+  { l: '[SerializeField]',   d: 'attribute', doc: 'Exposes a private field in the Unity Inspector.' },
+  { l: '[Header]',           d: 'attribute', doc: 'Adds a header label in the Inspector.' },
+  { l: '[Tooltip]',          d: 'attribute', doc: 'Adds a tooltip to a field in the Inspector.' },
+  { l: '[Range]',            d: 'attribute', doc: 'Restricts a numeric field to a min/max slider.' },
+  { l: '[RequireComponent]', d: 'attribute', doc: 'Automatically adds a required component.' },
+  { l: '[CreateAssetMenu]',  d: 'attribute', doc: 'Adds a menu item to create a ScriptableObject asset.' },
+];
+
+let editor;
+let themes = ['vs-dark', 'vs', 'hc-black'];
+let themeLabels = ['Dark', 'Light', 'High Contrast'];
+let themeIdx = 0;
+let wordWrap = false;
+
+require.config({ paths: { vs: 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs' } });
+
+require(['vs/editor/editor.main'], function () {
+  // Register Unity C# completions
+  monaco.languages.registerCompletionItemProvider('csharp', {
+    provideCompletionItems: function (model, position) {
+      const word = model.getWordUntilPosition(position);
+      const range = {
+        startLineNumber: position.lineNumber,
+        endLineNumber: position.lineNumber,
+        startColumn: word.startColumn,
+        endColumn: word.endColumn,
+      };
+      return {
+        suggestions: UNITY_ITEMS.map(function (item) {
+          return {
+            label: item.l,
+            kind: monaco.languages.CompletionItemKind.Method,
+            detail: item.d,
+            documentation: item.doc,
+            insertText: item.l,
+            range: range,
+          };
+        })
+      };
+    }
+  });
+
+  editor = monaco.editor.create(document.getElementById('editor'), {
+    value: STARTER,
+    language: 'csharp',
+    theme: 'vs-dark',
+    fontSize: 14,
+    fontFamily: "'Fira Code', 'Cascadia Code', Consolas, 'Courier New', monospace",
+    fontLigatures: true,
+    lineHeight: 22,
+    minimap: { enabled: true, scale: 1 },
+    scrollBeyondLastLine: false,
+    wordWrap: 'off',
+    lineNumbers: 'on',
+    renderLineHighlight: 'line',
+    cursorBlinking: 'smooth',
+    smoothScrolling: true,
+    automaticLayout: true,
+    tabSize: 4,
+    insertSpaces: true,
+    formatOnPaste: false,
+    suggestOnTriggerCharacters: true,
+    quickSuggestions: { other: true, comments: false, strings: false },
+    parameterHints: { enabled: true },
+    folding: true,
+    showFoldingControls: 'always',
+    bracketPairColorization: { enabled: true },
+    guides: { bracketPairs: true },
+    renderWhitespace: 'none',
+  });
+
+  // Hide loading overlay
+  var loadEl = document.getElementById('loading');
+  loadEl.classList.add('hidden');
+  setTimeout(function () { loadEl.style.display = 'none'; }, 300);
+
+  // Status bar: cursor position
+  editor.onDidChangeCursorPosition(function (e) {
+    document.getElementById('sb-pos').textContent =
+      'Ln ' + e.position.lineNumber + ', Col ' + e.position.column;
+  });
+
+  // Status bar: line count
+  function updateLines() {
+    var n = editor.getModel().getLineCount();
+    document.getElementById('sb-lines').textContent = n + ' line' + (n === 1 ? '' : 's');
+  }
+  editor.onDidChangeModelContent(updateLines);
+  updateLines();
+});
+
+// Theme cycle
+document.getElementById('btn-theme').addEventListener('click', function () {
+  themeIdx = (themeIdx + 1) % themes.length;
+  monaco.editor.setTheme(themes[themeIdx]);
+  document.getElementById('sb-theme').textContent = themeLabels[themeIdx];
+});
+
+// Word wrap toggle
+document.getElementById('btn-wrap').addEventListener('click', function () {
+  wordWrap = !wordWrap;
+  editor.updateOptions({ wordWrap: wordWrap ? 'on' : 'off' });
+  showToast('Word wrap ' + (wordWrap ? 'on' : 'off'));
+});
+
+// Copy to clipboard
+document.getElementById('btn-copy').addEventListener('click', function () {
+  var code = editor.getValue();
+  navigator.clipboard.writeText(code).then(function () {
+    showToast('Code copied to clipboard');
+  }).catch(function () {
+    showToast('Copy failed - try Ctrl+A then Ctrl+C in the editor');
+  });
+});
+
+// ---- Google Forms config ----
+// SETUP INSTRUCTIONS:
+//
+// 1. Go to forms.google.com and create a new form.
+// 2. Add a Short answer question  -> label it "Filename"
+// 3. Add a Paragraph question     -> label it "Code"
+// 4. Click the eye icon (Preview) to open the live form.
+// 5. Right-click the Filename input field -> Inspect.
+//    In the DevTools panel, find the highlighted element and look for
+//    a "name" attribute, e.g. name="entry.123456789". That is your ENTRY_FILE.
+// 6. Do the same for the Code textarea to get your ENTRY_CODE.
+// 7. Your FORM_ID is in the URL bar -- the long string between /e/ and /viewform:
+//    https://docs.google.com/forms/d/e/[FORM_ID]/viewform
+// 8. Paste all three values below, inside the quotes.
+
+var FORM_ID    = '1FAIpQLScxNH1F-t40pdPLyR2buaVeDAryIfCZOFGqWYQu2NZwuCTmoQ';
+var ENTRY_FILE = 'entry.1502664269';
+var ENTRY_CODE = 'entry.1541084977';
+
+// Tracks the last code that was successfully submitted (null = never submitted).
+// Used by the beforeunload failsafe to avoid duplicate submissions.
+var lastSubmittedCode = null;
+
+// ---- Helpers ----
+function getFilename() {
+  var name = document.getElementById('filename').value.trim() || 'NewScript';
+  return name.endsWith('.cs') ? name : name + '.cs';
+}
+
+function formUrl() {
+  return 'https://docs.google.com/forms/d/e/' + FORM_ID + '/formResponse';
+}
+
+// Builds a URL-encoded payload suitable for sendBeacon.
+function buildBeaconPayload(filename, code) {
+  var params = new URLSearchParams();
+  params.append(ENTRY_FILE, filename);
+  params.append(ENTRY_CODE, code);
+  return new Blob([params.toString()], { type: 'application/x-www-form-urlencoded' });
+}
+
+// ---- Download ----
+function doDownload() {
+  var code = editor.getValue();
+  var name = getFilename();
+  var blob = new Blob([code], { type: 'text/plain' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Downloaded ' + name);
+}
+document.getElementById('btn-download').addEventListener('click', doDownload);
+
+// ---- Google Form submit ----
+document.getElementById('btn-submit').addEventListener('click', function () {
+  if (!FORM_ID || !ENTRY_FILE || !ENTRY_CODE) {
+    document.getElementById('modal').classList.add('open');
+    return;
+  }
+
+  var btn = document.getElementById('btn-submit');
+  btn.disabled = true;
+  btn.textContent = 'Submitting...';
+
+  var code = editor.getValue();
+  var body = new FormData();
+  body.append(ENTRY_FILE, getFilename());
+  body.append(ENTRY_CODE, code);
+
+  // no-cors: Google Forms redirects on success so we never see a 200.
+  // The submission still goes through -- we just can't read the response.
+  fetch(formUrl(), { method: 'POST', mode: 'no-cors', body: body })
+    .then(function () {
+      lastSubmittedCode = code;
+      showToast('Submitted to Google Form');
+    })
+    .catch(function () {
+      showToast('Submission failed -- check your Form ID and entry IDs', true);
+    })
+    .finally(function () {
+      btn.disabled = false;
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px">' +
+        '<line x1="22" y1="2" x2="11" y2="13"/>' +
+        '<polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> Submit';
+    });
+});
+
+// ---- Failsafe: submit on tab close ----
+// sendBeacon is fire-and-forget and is guaranteed to complete even as the page unloads,
+// unlike fetch. The CLOSED_ prefix lets you distinguish these from manual submissions.
+window.addEventListener('beforeunload', function () {
+  if (!FORM_ID || !ENTRY_FILE || !ENTRY_CODE) return;
+  if (!editor) return;
+
+  var code = editor.getValue();
+
+  // Skip if nothing has changed from the default template.
+  if (code === STARTER) return;
+
+  // Skip if the current code is identical to the last manual submission.
+  if (code === lastSubmittedCode) return;
+
+  navigator.sendBeacon(formUrl(), buildBeaconPayload('CLOSED_' + getFilename(), code));
+});
+
+// ---- Not-configured modal close ----
+document.getElementById('modal-close').addEventListener('click', function () {
+  document.getElementById('modal').classList.remove('open');
+});
+
+// Toast helper
+var toastTimer;
+function showToast(msg, warn) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (warn ? ' toast-warn' : '');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove('show'); }, 2800);
+}
+</script>
+</body>
+</html>
