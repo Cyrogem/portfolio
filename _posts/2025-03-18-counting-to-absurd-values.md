@@ -7,4 +7,4 @@ series: Big Numbers
 
 SO ABOUT THAT NUMBER SCRIPT
 
-It all began on a stormy night
+It all began on a stormy night, when Joe decided to try this blog thingy out
