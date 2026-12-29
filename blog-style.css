@@ -26,3 +26,43 @@ p {
   margin: 16px 0 16px 0;
   padding: 0 0 0 0;
 }
+
+
+/* ---- Jekyll posts ---- */
+.post {
+  box-sizing: border-box;
+  margin: 0 auto 30px;
+  padding: 20px 30px;
+  line-height: 1.6;
+}
+.post h1 { margin: 0; line-height: 1.2; }
+.post h2 { margin-top: 40px; border-bottom: 1px solid teal; }
+.post-meta { text-align: center; opacity: 0.8; }
+.post a { color: #7fe0e0; }
+
+.post figure { margin: 24px 0; text-align: center; }
+.post figure img { max-width: 100%; cursor: zoom-in; }
+.post figcaption { font-style: italic; opacity: 0.8; }
+.post video { display: block; max-width: 100%; margin: 24px auto; }
+
+/* Question asides */
+.post details {
+  margin: 20px 0;
+  padding: 10px 16px;
+  background-color: #033232;
+  border-left: 4px solid teal;
+}
+.post summary { cursor: pointer; font-weight: bold; }
+
+/* Code */
+.post code { font-family: Consolas, Menlo, monospace; font-size: 0.9em; background-color: #022424; padding: 2px 5px; border-radius: 4px; }
+.post pre { background-color: #022424; padding: 14px; border-radius: 8px; overflow-x: auto; line-height: 1.45; tab-size: 4; }
+.post pre code { padding: 0; background: none; }
+.highlight .k, .highlight .kt, .highlight .kd, .highlight .kc, .highlight .kn { color: #6cb6ff; }
+.highlight .nc, .highlight .nn { color: #5fd7b8; }
+.highlight .nf { color: #e6db8a; }
+.highlight .s, .highlight .s1, .highlight .s2, .highlight .se, .highlight .sc { color: #e8a87c; }
+.highlight .m, .highlight .mi, .highlight .mf, .highlight .mh { color: #b8e08a; }
+.highlight .c, .highlight .c1, .highlight .cm { color: #8fb59a; font-style: italic; }
+
+.series { margin-top: 40px; padding: 14px 20px; background-color: #033232; border-radius: 8px; }

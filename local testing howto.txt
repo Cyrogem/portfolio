@@ -1,0 +1,4 @@
+open project folder
+CTRL+L
+"cmd" ENTER
+"bundle exec jekyll serve" ENTER

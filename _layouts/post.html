@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ page.title | escape }} - {{ site.title }}</title>
+  <meta name="description" content="{{ page.description | escape }}">
+  <link href="{{ '/style.css' | relative_url }}" rel="stylesheet">
+  <link href="{{ '/blog-style.css' | relative_url }}" rel="stylesheet">
+</head>
+<body>
+  {% include header.html %}
+
+  <article class="post">
+    <h1 class="blog-title center-text">{{ page.title }}</h1>
+    <p class="post-meta">{{ page.description }}<br>{{ page.date | date: "%B %-d, %Y" }}</p>
+
+    {{ content }}
+
+    {% if page.series %}
+      {% assign parts = site.posts | where: "series", page.series | sort: "date" %}
+      {% if parts.size > 1 %}
+      <nav class="series">
+        <strong>{{ page.series }}</strong>
+        <ol>
+          {% for part in parts %}
+          <li>{% if part.url == page.url %}{{ part.title }} (this post){% else %}<a href="{{ part.url | relative_url }}">{{ part.title }}</a>{% endif %}</li>
+          {% endfor %}
+        </ol>
+      </nav>
+      {% endif %}
+    {% endif %}
+  </article>
+
+  <!-- Click-to-zoom window used by blog.js -->
+  <div class="modal center" id="generic-modal">
+    <span class="close" id="generic-close">&times;</span>
+    <img class="center" id="generic-image" alt="" src="data:,">
+    <div class="center-text" id="generic-description"></div>
+  </div>
+  <script src="{{ '/blog.js' | relative_url }}"></script>
+</body>
+</html>

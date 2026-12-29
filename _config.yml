@@ -1,0 +1,17 @@
+title: Joseph Sak
+url: https://cyrogem.github.io
+baseurl: /portfolio
+timezone: America/Detroit
+
+markdown: kramdown
+highlighter: rouge
+
+# Every file in _posts uses _layouts/post.html automatically
+# and is published at /blog/post-name/
+defaults:
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: post
+      permalink: /blog/:title/
